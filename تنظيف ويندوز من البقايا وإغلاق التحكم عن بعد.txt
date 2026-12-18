@@ -1,0 +1,305 @@
+================================================================
+                    إخلاء المسؤولية / DISCLAIMER
+================================================================
+
+تنبيه مهم: اقرأ هذا الدرس كاملا وافهمه جيدا قبل أن تطبق أي
+أمر منه. ما تفعله في جهازك هو مسؤوليتك وحدك، ولا أحد غيرك
+يتحمل نتيجة خطأ في الحذف أو التعطيل.
+
+بعض الأوامر هنا تمس قلب النظام: التعريفات والخدمات والسجل.
+حذف تعريف خاطئ أو تعطيل خدمة ضرورية قد يجعل ويندوز لا
+يشتغل، أو يفقد الشبكة، أو يفقد ملفاتك. الخطر حقيقي وليس
+نظريا.
+
+لذلك:
+- لا تنسخ أمرا لا تفهم معناه.
+- لا تحذف شيئا لا تعرف ما هو، وابحث عن اسمه أولا.
+- أنشئ نقطة استعادة قبل أي حذف، واحتفظ بنسخة من ملفاتك
+  المهمة خارج الجهاز.
+- طبّق خطوة واحدة في كل مرة، وتأكد من النتيجة قبل التي بعدها.
+- إذا ظهرت نتيجة لا تفهمها، توقف ولا تكمل.
+
+إذا لم تكن متأكدا، لا تطبق. التوقف أسلم من إصلاح نظام معطّل.
+
+----------------------------------------------------------------
+
+IMPORTANT: Read this lesson fully and understand it well
+before you run any command in it. What you do on your own
+computer is your responsibility alone, and nobody else bears
+the result of a wrong deletion or a wrong disabling.
+
+Some commands here touch the core of the system: drivers,
+services, and the registry. Deleting the wrong driver or
+disabling a needed service can make Windows fail to boot,
+lose the network, or lose your files. The danger is real,
+not theoretical.
+
+Therefore:
+- Do not copy a command whose meaning you do not understand.
+- Do not delete anything you cannot identify. Search its
+  name first.
+- Create a restore point before any deletion, and keep a
+  copy of your important files outside the computer.
+- Apply one step at a time, and check the result before
+  the next one.
+- If a result appears that you do not understand, stop.
+
+If you are not sure, do not apply it. Stopping is safer
+than repairing a broken system.
+
+================================================================
+
+================================================================
+درس: تنظيف ويندوز من البقايا وإغلاق التحكم عن بعد
+Lesson: Cleaning Windows leftovers and closing remote access
+================================================================
+
+الفكرة العامة / The main idea
+----------------------------------------------------------------
+حذف البرنامج من قائمة البرامج لا يعني أنه ذهب كاملا.
+قد تبقى بعده: تعريفات (drivers) تعمل في قلب النظام، خدمات
+(services)، مهام مجدولة، مجلدات إعدادات، ومفاتيح في السجل.
+
+Deleting a program from the programs list does not mean it is
+fully gone. Leftovers can remain: drivers running in the core
+of the system, services, scheduled tasks, settings folders,
+and registry keys.
+
+القاعدة الذهبية: ابحث أولا، عطّل ثانيا، أعد التشغيل، ثم احذف.
+Golden rule: search first, disable second, restart, then delete.
+
+لا تحذف ملف تعريف (.sys) وهو ما زال مسجلا ليبدأ مع ويندوز،
+لأن النظام قد لا يشتغل بعدها.
+Never delete a driver file (.sys) while it is still registered
+to start with Windows, or the system may fail to boot.
+
+================================================================
+1. فتح PowerShell كمسؤول / Open PowerShell as administrator
+================================================================
+اضغط Win + X ثم اختر Terminal (administrateur) ثم Oui.
+تأكد أن العنوان فيه كلمة Administrateur وأن المسار هو:
+Press Win + X, choose Terminal (administrator), then Yes.
+Check the title says Administrator and the path is:
+
+    PS C:\Windows\system32>
+
+إذا ظهر "Accès refusé / Access denied" فأنت لست مسؤولا.
+If you see "Access denied", you are not administrator.
+
+================================================================
+2. نقطة استعادة قبل أي حذف / Restore point before deleting
+================================================================
+    Enable-ComputerRestore -Drive "C:\"
+    Checkpoint-Computer -Description "Before cleaning" -RestorePointType "MODIFY_SETTINGS"
+
+================================================================
+3. البحث في الجذور / Searching the roots
+================================================================
+استبدل كلمة NAME باسم ما تبحث عنه.
+Replace NAME with what you are looking for.
+
+أ) البرامج المسجلة / Registered programs:
+    Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*, HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName | Select-Object DisplayName, Publisher, InstallDate | Sort-Object DisplayName
+
+ب) التعريفات / Drivers:
+    Get-CimInstance Win32_SystemDriver | Where-Object { $_.Name -match 'NAME' -or $_.PathName -match 'NAME' } | Select-Object Name, State, StartMode, PathName
+
+ج) الخدمات / Services:
+    Get-CimInstance Win32_Service | Where-Object { $_.Name -match 'NAME' -or $_.PathName -match 'NAME' } | Select-Object Name, State, StartMode, PathName
+
+د) كل خدمة ليست من النظام / Every non-system service:
+    Get-CimInstance Win32_Service | Where-Object { $_.PathName -notmatch 'Windows|Microsoft' } | Select-Object Name, State, StartMode, PathName
+
+هـ) المهام المجدولة / Scheduled tasks:
+    Get-ScheduledTask | Where-Object TaskPath -notmatch 'Microsoft' | Select-Object TaskName, TaskPath, State
+
+و) ما يشتغل مع ويندوز / Startup items:
+    Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location
+
+ز) مفاتيح التشغيل في السجل / Run keys in the registry:
+    Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run, HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run -ErrorAction SilentlyContinue
+
+ح) مرشحات الملفات / File system filters:
+    fltmc filters
+
+ط) المجلدات الباقية / Leftover folders:
+    Get-ChildItem C:\ProgramData -Directory -Force | Select-Object Name, LastWriteTime
+    Get-ChildItem C:\Users\K\AppData\Roaming -Directory -Force | Select-Object Name, LastWriteTime
+
+ي) هل بقي ملف تنفيذي / Any executable left:
+    Get-ChildItem "PATH" -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Select-Object FullName, Length, LastWriteTime
+
+ك) مفاتيح السجل / Registry keys:
+    Get-ChildItem HKLM:\SOFTWARE, HKCU:\SOFTWARE -ErrorAction SilentlyContinue | Where-Object Name -match 'NAME' | Select-Object Name
+
+ملاحظة: مجلد الإعدادات الباقي في Roaming لا يعني أن البرنامج
+ما زال يعمل. أغلب البرامج تترك إعداداتها عمدا.
+Note: a leftover settings folder in Roaming does not mean the
+program still runs. Most programs leave settings on purpose.
+الخطر الحقيقي هو: تعريف Running، أو خدمة Auto، أو مهمة مجدولة.
+The real danger is: a Running driver, an Auto service, or a
+scheduled task.
+
+================================================================
+4. التعطيل ثم إعادة التشغيل / Disable, then restart
+================================================================
+عطّل كل تعريف وخدمة وجدتها. انتبه: فراغ بعد علامة = ضروري.
+Disable every driver and service you found. Note: the space
+after the = sign is required.
+
+    sc.exe config NAME start= disabled
+
+الجواب الصحيح / The correct answer:
+    [SC] ChangeServiceConfig réussite(s) / SUCCESS
+
+التعريف المعطّل يبقى Running حتى إعادة التشغيل. هذا عادي.
+A disabled driver stays Running until restart. That is normal.
+
+اختر Redémarrer / Restart بالضبط، وليس Arrêter / Shut down،
+لأن الإقلاع السريع قد يبقي التعريفات تعمل.
+Choose Restart exactly, not Shut down, because fast startup
+can keep drivers running.
+
+بعد الرجوع تأكد أن الحالة أصبحت Stopped للجميع.
+After it returns, check the state is Stopped for all of them.
+إذا بقي واحد Running فلا تحذف شيئا، فهناك شيء يعيد تشغيله.
+If one is still Running, delete nothing: something restarts it.
+
+================================================================
+5. الحذف / Deleting
+================================================================
+أ) تسجيل التعريف أو الخدمة / Driver or service registration:
+    sc.exe delete NAME
+
+ب) ملفات التعريف / Driver files:
+    Remove-Item C:\Windows\System32\Drivers\NAME.sys -Force
+
+ج) المجلدات / Folders:
+    Remove-Item "PATH" -Recurse -Force
+
+د) مفتاح السجل / Registry key:
+    Remove-Item HKCU:\SOFTWARE\NAME -Recurse -Force
+
+هـ) من الإقلاع / From startup:
+    Remove-ItemProperty HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run -Name NAME -ErrorAction SilentlyContinue
+    Remove-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run -Name NAME -ErrorAction SilentlyContinue
+
+إذا قال "الملف مستعمل من عملية أخرى" فهذا دليل أن شيئا ما زال
+يعمل ويمسك به. ارجع إلى خطوة البحث.
+If it says "file in use by another process", something is
+still running and holding it. Go back to the search step.
+
+================================================================
+6. التأكد النهائي / Final check
+================================================================
+    Test-Path "PATH"
+الجواب False يعني أن المجلد ذهب. / False means it is gone.
+
+أعد أوامر البحث في الخطوة 3. يجب أن تخرج فارغة.
+Run the search commands of step 3 again. They must be empty.
+
+================================================================
+7. إغلاق التحكم عن بعد / Closing remote access
+================================================================
+أ) الحالة الحالية / Current state:
+    Get-Service TermService, SessionEnv, UmRdpService, RemoteRegistry, WinRM -ErrorAction SilentlyContinue | Select-Object Name, Status, StartType
+    Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server" -Name fDenyTSConnections
+
+fDenyTSConnections = 1 يعني سطح المكتب البعيد مغلق.
+fDenyTSConnections = 1 means Remote Desktop is closed.
+0 يعني مفتوح. / 0 means open.
+
+ب) المنافذ المستمعة / Listening ports:
+    Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort | Sort-Object LocalPort -Unique
+
+    3389  سطح المكتب البعيد / Remote Desktop
+    5985  أوامر PowerShell عن بعد / Remote PowerShell
+    445   مشاركة الملفات / File sharing (SMB)
+    139   مشاركة قديمة / Old sharing (NetBIOS)
+    135   RPC من النظام نفسه / RPC from the system itself
+
+ج) تعطيل الخدمات نهائيا / Disable the services for good:
+    Set-Service TermService -StartupType Disabled
+    Set-Service SessionEnv -StartupType Disabled
+    Set-Service UmRdpService -StartupType Disabled
+    Set-Service RemoteRegistry -StartupType Disabled
+    Set-Service WinRM -StartupType Disabled
+
+د) إغلاق المساعدة عن بعد / Close Remote Assistance:
+    Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance" -Name fAllowToGetHelp -Value 0
+
+هـ) إغلاق مشاركة الملفات / Close file sharing:
+    Get-SmbShare | Select-Object Name, Path
+    Get-NetConnectionProfile | Select-Object Name, NetworkCategory
+    Set-NetConnectionProfile -Name "NETWORK_NAME" -NetworkCategory Public
+    Set-Service LanmanServer -StartupType Disabled
+    Stop-Service LanmanServer -Force
+
+الشبكة Public تغلق المشاركة والاكتشاف تلقائيا.
+A Public network closes sharing and discovery automatically.
+منفذ 445 قد يبقى ظاهرا حتى إعادة التشغيل، لأنه يعمل في
+نواة النظام. / Port 445 may stay visible until restart,
+because it runs in the system kernel.
+
+و) إغلاق NetBIOS القديم / Close old NetBIOS:
+    Get-NetAdapter | Select-Object Name, InterfaceGuid, Status
+    Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\Tcpip_{GUID}" -Name NetbiosOptions -Value 2
+
+القيمة 2 تعني معطّل، و 0 تعني الرجوع كما كان.
+Value 2 means disabled, 0 means back to normal.
+هذا لا يمس الإنترنت ولا التصفح، فهو فقط لتعارف الحواسيب
+داخل الشبكة المحلية بالاسم.
+This does not touch internet or browsing. It is only for
+computers on the local network to find each other by name.
+
+================================================================
+8. الذاكرة / Memory
+================================================================
+    Get-CimInstance Win32_OperatingSystem | Select-Object @{N='TotalGB';E={[math]::Round($_.TotalVisibleMemorySize/1MB,2)}}, @{N='FreeGB';E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}
+
+    Get-Process | Sort-Object WorkingSet -Descending | Select-Object -First 15 Name, @{N='MB';E={[math]::Round($_.WorkingSet/1MB)}}
+
+كل سطر من المتصفح هو تبويب أو إضافة. اجمع الأسطر المتشابهة.
+Each browser line is a tab or an extension. Add similar lines.
+
+منع المتصفح من البقاء في الخلفية:
+Stop the browser staying in the background:
+    New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Edge" -Force
+    Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Edge" -Name BackgroundModeEnabled -Value 0
+    Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Edge" -Name StartupBoostEnabled -Value 0
+
+انتبه: لا فراغ في وسط المسار، وإلا انقسم الأمر إلى كلمتين.
+Careful: no space inside the path, or the command splits
+into two words and fails.
+
+================================================================
+9. مضاد الفيروسات / Antivirus
+================================================================
+بعد حذف مضاد فيروسات آخر، تأكد أن مضاد النظام رجع يعمل:
+After removing another antivirus, check the system one is back:
+    Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated
+    Update-MpSignature
+
+================================================================
+خلاصة الطريقة / Method summary
+================================================================
+1. ابحث في كل الجذور، لا في قائمة البرامج فقط.
+   Search every root, not only the programs list.
+2. نقطة استعادة قبل الحذف.
+   Restore point before deleting.
+3. عطّل، أعد التشغيل، تأكد أنه توقف.
+   Disable, restart, confirm it stopped.
+4. احذف التسجيل، ثم الملفات، ثم المجلدات، ثم السجل.
+   Delete registration, then files, then folders, then registry.
+5. أعد البحث. الفراغ هو الدليل.
+   Search again. Emptiness is the proof.
+6. أغلق أبواب التحكم عن بعد والمشاركة.
+   Close remote control and sharing doors.
+7. راقب الذاكرة لتعرف من يأكلها حقا.
+   Watch memory to know who really eats it.
+
+تنبيه أخير: بعض البرامج تأتي مختبئة مع برامج أخرى، وتبقى
+تعريفاتها بعد حذف الاثنين. لذلك افحص بعد كل تثبيت جديد.
+Final warning: some programs arrive hidden inside other
+programs, and their drivers remain after deleting both.
+So check again after every new installation.
