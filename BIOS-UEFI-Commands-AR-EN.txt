@@ -1,0 +1,235 @@
+BIOS / UEFI Information Commands
+أوامر معرفة معلومات BIOS / UEFI
+================================
+
+Note / ملاحظة:
+These commands read the SMBIOS / DMI tables left by the firmware for the operating system.
+No internet connection is required for the computer in front of you.
+هذه الأوامر تقرأ جداول SMBIOS / DMI التي يتركها الـ Firmware لنظام التشغيل.
+لا حاجة إلى الإنترنت لمعرفة معلومات الحاسوب الذي أمامك.
+
+
+================================
+1. Windows - PowerShell
+   ويندوز - PowerShell
+================================
+
+# BIOS manufacturer, version, release date
+# الشركة المصنعة للـ BIOS، النسخة، تاريخ الإصدار
+Get-CimInstance Win32_BIOS
+Get-CimInstance Win32_BIOS | Select Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SerialNumber
+
+# Motherboard / BaseBoard
+# اللوحة الأم
+Get-CimInstance Win32_BaseBoard
+Get-CimInstance Win32_BaseBoard | Select Manufacturer, Product, Version, SerialNumber
+
+# Computer system / model
+# نظام الحاسوب / الموديل
+Get-CimInstance Win32_ComputerSystem
+Get-CimInstance Win32_ComputerSystem | Select Manufacturer, Model, SystemType, TotalPhysicalMemory
+
+# Processor / CPU
+# المعالج
+Get-CimInstance Win32_Processor
+Get-CimInstance Win32_Processor | Select Name, Manufacturer, MaxClockSpeed, NumberOfCores, NumberOfLogicalProcessors
+
+# Physical memory / RAM sticks
+# الذاكرة الفعلية / شرائح RAM
+Get-CimInstance Win32_PhysicalMemory
+Get-CimInstance Win32_PhysicalMemory | Select Manufacturer, Capacity, Speed, DeviceLocator, BankLabel
+
+# Total RAM
+# مجموع RAM
+Get-CimInstance Win32_ComputerSystem | Select TotalPhysicalMemory
+
+# Disk drives
+# الأقراص
+Get-CimInstance Win32_DiskDrive | Select Model, Size, InterfaceType, SerialNumber
+
+# Graphics card
+# بطاقة الرسوميات
+Get-CimInstance Win32_VideoController | Select Name, AdapterRAM, DriverVersion
+
+# Network adapters
+# بطاقات الشبكة
+Get-CimInstance Win32_NetworkAdapter | Where-Object { $_.PhysicalAdapter } | Select Name, MACAddress
+
+# Operating system
+# نظام التشغيل
+Get-CimInstance Win32_OperatingSystem | Select Caption, Version, BuildNumber, OSArchitecture
+
+# Full system summary
+# ملخص كامل للنظام
+systeminfo
+
+# Graphical system information: BIOS Mode (UEFI/Legacy), Secure Boot State
+# معلومات النظام الرسومية: وضع BIOS و حالة Secure Boot
+msinfo32
+
+# DirectX diagnostic information
+# معلومات تشخيص DirectX
+dxdiag
+
+# Check UEFI / Secure Boot from PowerShell (run as Administrator)
+# التحقق من Secure Boot من PowerShell (شغّل كمسؤول)
+Confirm-SecureBootUEFI
+
+# Boot configuration
+# إعدادات الإقلاع
+bcdedit /enum firmware
+bcdedit /enum
+
+
+================================
+2. Linux - Terminal
+   لينكس - الطرفية
+================================
+
+# BIOS information (requires sudo)
+# معلومات BIOS (يتطلب sudo)
+sudo dmidecode -t bios
+
+# System information
+# معلومات النظام
+sudo dmidecode -t system
+
+# Motherboard / BaseBoard
+# اللوحة الأم
+sudo dmidecode -t baseboard
+
+# Processor
+# المعالج
+sudo dmidecode -t processor
+lscpu
+
+# Memory / RAM
+# الذاكرة
+sudo dmidecode -t memory
+free -h
+cat /proc/meminfo
+
+# All DMI information
+# كل معلومات DMI
+sudo dmidecode
+
+# Short DMI values without sudo in many distributions
+# قيم DMI مختصرة
+cat /sys/devices/virtual/dmi/id/bios_vendor
+cat /sys/devices/virtual/dmi/id/bios_version
+cat /sys/devices/virtual/dmi/id/bios_date
+cat /sys/devices/virtual/dmi/id/board_vendor
+cat /sys/devices/virtual/dmi/id/board_name
+cat /sys/devices/virtual/dmi/id/product_name
+cat /sys/devices/virtual/dmi/id/sys_vendor
+
+# Check UEFI or Legacy BIOS
+# التحقق من UEFI أو BIOS قديم
+ls /sys/firmware/efi
+[ -d /sys/firmware/efi ] && echo UEFI || echo Legacy
+
+# UEFI boot entries and boot order
+# مدخلات إقلاع UEFI وترتيب الإقلاع
+efibootmgr -v
+sudo efibootmgr -v
+
+# Secure Boot state
+# حالة Secure Boot
+mokutil --sb-state
+
+# Kernel messages about BIOS / EFI / DMI
+# رسائل النواة حول BIOS / EFI / DMI
+sudo dmesg | grep -i -E "bios|efi|dmi|smbios"
+
+# Hardware summary
+# ملخص العتاد
+sudo lshw -short
+lspci
+lsusb
+lsblk
+
+# Disks
+# الأقراص
+lsblk -o NAME,SIZE,TYPE,MODEL
+sudo fdisk -l
+
+# Operating system
+# نظام التشغيل
+cat /etc/os-release
+uname -a
+hostnamectl
+
+
+================================
+3. macOS - Terminal
+   ماك - الطرفية
+================================
+
+# Note: Mac does not use a classic PC BIOS.
+# It uses Apple firmware (iBoot / modified UEFI on Intel Macs).
+# ملاحظة: الماك لا يستعمل BIOS كلاسيكيا مثل PC.
+# يستعمل Firmware خاصا بـ Apple.
+
+# Hardware overview: model, serial number, firmware version
+# نظرة عامة على العتاد: الموديل، الرقم التسلسلي، نسخة Firmware
+system_profiler SPHardwareDataType
+
+# Full system profile
+# ملف النظام الكامل
+system_profiler
+
+# Memory
+# الذاكرة
+system_profiler SPMemoryDataType
+sysctl hw.memsize
+vm_stat
+
+# Processor
+# المعالج
+sysctl -n machdep.cpu.brand_string
+sysctl hw.ncpu
+
+# Disks / Storage
+# الأقراص / التخزين
+system_profiler SPStorageDataType
+diskutil list
+df -h
+
+# Graphics
+# الرسوميات
+system_profiler SPDisplaysDataType
+
+# NVRAM variables: boot settings stored by firmware
+# متغيرات NVRAM: إعدادات الإقلاع المخزنة في Firmware
+nvram -p
+
+# Startup disk
+# قرص بدء التشغيل
+bless --info --getBoot
+
+# System Integrity Protection status
+# حالة حماية سلامة النظام
+csrutil status
+
+# Operating system version
+# نسخة نظام التشغيل
+sw_vers
+uname -a
+
+# Firmware / iBridge information when available
+# معلومات Firmware عند توفرها
+system_profiler SPiBridgeDataType
+
+
+================================
+Summary / الخلاصة
+================================
+
+Windows : Get-CimInstance Win32_BIOS
+Linux   : sudo dmidecode -t bios
+macOS   : system_profiler SPHardwareDataType
+
+The firmware already answered these questions and stored the answers
+in SMBIOS / DMI tables. The terminal only reads them.
+لقد أجاب الـ Firmware مسبقا عن هذه الأسئلة وخزن الأجوبة
+في جداول SMBIOS / DMI، والطرفية تقرؤها فقط.
